@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Relay · Deployment status</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,800&family=Figtree:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="top">
+    <div class="brand"><span class="mark" aria-hidden="true"></span>Relay</div>
+    <div class="health" id="health" role="status" aria-live="polite">
+      <span class="dot"></span><span id="healthText">Checking…</span>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero">
+      <p class="lede">Running right now</p>
+      <h1><span id="version">v–</span></h1>
+      <p class="sub">Build <b id="build">–</b> from <code id="commit">–</code> on <b id="branch">–</b>, deployed to <b id="env" class="env">–</b>.</p>
+    </section>
+
+    <section class="track" aria-label="Pipeline stages this release passed through">
+      <h2>How this release got here</h2>
+      <ol class="stages">
+        <li><i></i><b>Commit</b><span>Push triggers the pipeline</span></li>
+        <li><i></i><b>Build</b><span>Install dependencies, lint</span></li>
+        <li><i></i><b>Test</b><span>Automated test suite</span></li>
+        <li><i></i><b>Package</b><span>Docker image tagged by commit</span></li>
+        <li><i></i><b>Deploy</b><span>Container replaced in place</span></li>
+        <li class="last"><i></i><b>Verify</b><span>Health check on /api/health</span></li>
+      </ol>
+    </section>
+
+    <section class="grid">
+      <article class="panel">
+        <h2>Service</h2>
+        <dl>
+          <dt>Uptime</dt><dd id="uptime">–</dd>
+          <dt>Started</dt><dd id="started">–</dd>
+          <dt>Runtime</dt><dd id="node">–</dd>
+          <dt>Pipeline</dt><dd id="pipeline">–</dd>
+          <dt>Built</dt><dd id="built">–</dd>
+        </dl>
+      </article>
+      <article class="panel">
+        <h2>Response time</h2>
+        <svg id="spark" viewBox="0 0 300 90" preserveAspectRatio="none" aria-label="Recent response times"></svg>
+        <p class="note"><b id="latency">–</b> ms latest · refreshed every 3 seconds</p>
+      </article>
+    </section>
+  </main>
+
+  <footer>Served by Express · image built by CI · change the code, push, and this page updates itself.</footer>
+  <script src="main.js"></script>
+</body>
+</html>
