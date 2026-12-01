@@ -5,3 +5,5 @@ test
 Jenkinsfile
 .gitlab-ci.yml
 .github
+k8s
+kind-config.yaml

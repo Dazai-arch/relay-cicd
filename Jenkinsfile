@@ -4,6 +4,8 @@ pipeline {
   environment {
     IMAGE_NAME = 'relay-cicd'
     IMAGE_TAG  = "${env.BUILD_NUMBER}"
+    KUBECONFIG = '/var/jenkins_home/.kube/config'   // kubeconfig for the kind cluster
+    KIND_CLUSTER = 'relay'
     // Optional registry push: create a Jenkins credential and set REGISTRY below
     REGISTRY   = ''
   }
@@ -51,10 +53,12 @@ pipeline {
       }
     }
 
+    stage('Load Image into kind') {
+      steps { sh 'kind load docker-image ${IMAGE_NAME}:${IMAGE_TAG} --name ${KIND_CLUSTER}' }
+    }
+
     stage('Deploy to Staging') {
-      steps {
-        sh 'bash ./scripts/deploy.sh ${IMAGE_NAME}:${IMAGE_TAG} relay-staging 8081 staging'
-      }
+      steps { sh 'bash ./scripts/k8s-deploy.sh staging ${IMAGE_NAME}:${IMAGE_TAG}' }
     }
 
     stage('Approve Production') {
@@ -62,9 +66,7 @@ pipeline {
     }
 
     stage('Deploy to Production') {
-      steps {
-        sh 'bash ./scripts/deploy.sh ${IMAGE_NAME}:${IMAGE_TAG} relay-production 8082 production'
-      }
+      steps { sh 'bash ./scripts/k8s-deploy.sh production ${IMAGE_NAME}:${IMAGE_TAG}' }
     }
   }
 

@@ -75,16 +75,23 @@ jobs:
     environment:
       name: staging
     steps:
-      - name: Deploy container to staging
+      - uses: actions/checkout@v4
+      # Throwaway kind cluster inside the runner (cloud runners cannot reach a laptop cluster)
+      - uses: helm/kind-action@v1
+        with:
+          cluster_name: relay
+      - name: Load image into kind
         run: |
           echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u ${{ github.actor }} --password-stdin
           docker pull ${{ needs.package.outputs.image }}
-          docker run -d --name relay-staging -p 8081:3000 -e DEPLOY_ENV=staging ${{ needs.package.outputs.image }}
+          kind load docker-image ${{ needs.package.outputs.image }} --name relay
+      - name: Deploy with kubectl
+        run: bash scripts/k8s-deploy.sh staging ${{ needs.package.outputs.image }}
       - name: Health check
         run: |
-          for i in $(seq 1 15); do
-            curl -fsS http://localhost:8081/api/health && break || sleep 2
-          done
+          kubectl -n staging port-forward svc/relay 8081:80 &
+          sleep 3
+          curl -fsS http://localhost:8081/api/health
           curl -fsS http://localhost:8081/api/info
 
   deploy-production:
@@ -96,14 +103,21 @@ jobs:
     environment:
       name: production
     steps:
-      - name: Deploy container to production
+      - uses: actions/checkout@v4
+      # Throwaway kind cluster inside the runner (cloud runners cannot reach a laptop cluster)
+      - uses: helm/kind-action@v1
+        with:
+          cluster_name: relay
+      - name: Load image into kind
         run: |
           echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u ${{ github.actor }} --password-stdin
           docker pull ${{ needs.package.outputs.image }}
-          docker run -d --name relay-production -p 8082:3000 -e DEPLOY_ENV=production ${{ needs.package.outputs.image }}
+          kind load docker-image ${{ needs.package.outputs.image }} --name relay
+      - name: Deploy with kubectl
+        run: bash scripts/k8s-deploy.sh production ${{ needs.package.outputs.image }}
       - name: Health check
         run: |
-          for i in $(seq 1 15); do
-            curl -fsS http://localhost:8082/api/health && break || sleep 2
-          done
+          kubectl -n production port-forward svc/relay 8082:80 &
+          sleep 3
+          curl -fsS http://localhost:8082/api/health
           curl -fsS http://localhost:8082/api/info
