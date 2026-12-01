@@ -10,7 +10,7 @@ docker run -d --name "$NAME" --restart unless-stopped \
 
 echo "Waiting for $NAME to become healthy..."
 for i in $(seq 1 20); do
-  if curl -fsS "http://localhost:$PORT/api/health" >/dev/null 2>&1; then
+  if docker exec "$NAME" wget -qO- http://localhost:3000/api/health >/dev/null 2>&1; then
     echo "Deployed $IMAGE to $ENV_NAME on port $PORT"; exit 0
   fi
   sleep 2

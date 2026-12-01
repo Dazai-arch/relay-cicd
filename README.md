@@ -56,22 +56,16 @@ git add . && git commit -m "Initial commit"
    ```
 2. The workflow `.github/workflows/ci-cd.yml` starts automatically. Open the **Actions** tab.
    `build-and-test` (Node 18 and 20) and `package` (pushes the image to GitHub Container Registry) work with no setup.
-3. For the deploy jobs you need a Linux server with Docker (any VM or EC2 instance). Add these under
-   **Settings → Secrets and variables → Actions**:
-   - `SSH_HOST`: server IP or hostname
-   - `SSH_USER`: SSH username
-   - `SSH_KEY`: private key text for that user
+3. No server or secrets needed: the deploy jobs pull the image, start it on the runner and run a health check.
 4. Approval gate for production: **Settings → Environments → production → Required reviewers**, add yourself.
 5. Make the image pullable: after the first run, GitHub profile → Packages → relay-cicd → set visibility or allow the repo access.
-6. Open `http://<SSH_HOST>:8081` (staging) and `:8082` (production). Open those ports in the server firewall.
+6. Open each deploy job log to see the health check and `/api/info` output.
 
 ## Option B: GitLab CI
 
 1. Create a project on GitLab and push the code (same `git remote add` / `git push` steps).
 2. The file `.gitlab-ci.yml` is picked up automatically. Open **Build → Pipelines**.
-3. Add variables in **Settings → CI/CD → Variables**:
-   - `SSH_HOST`, `SSH_USER`
-   - `SSH_PRIVATE_KEY`: private key text (mark as Masked/Protected)
+3. No variables needed: deploy jobs run the container in Docker-in-Docker and health-check it.
 4. Shared runners must allow Docker-in-Docker. On self-managed runners, enable privileged mode.
 5. Staging deploys automatically. In the pipeline view, click the **play** button on `deploy-production` to approve it.
 
@@ -83,11 +77,11 @@ git add . && git commit -m "Initial commit"
      -v jenkins_home:/var/jenkins_home \
      -v /var/run/docker.sock:/var/run/docker.sock \
      -u root jenkins/jenkins:lts-jdk17
-   docker exec -u root jenkins sh -c "apt-get update && apt-get install -y docker.io curl"
+   docker exec -u root jenkins sh -c "apt-get update && apt-get install -y docker.io curl nodejs npm"
    ```
 2. Open http://localhost:8080, get the admin password with
    `docker exec jenkins cat /var/jenkins_home/secrets/initialAdminPassword`, then install suggested plugins.
-3. Install the **Docker Pipeline** plugin: *Manage Jenkins → Plugins → Available*.
+3. (Optional) The pipeline uses Node and Docker installed inside the Jenkins container in step 1, so no extra plugin is needed.
 4. Create the job: *New Item → Pipeline*. Under Pipeline choose **Pipeline script from SCM**, SCM = Git,
    enter your repository URL (or `file:///path` mounted into the container), branch `*/main`, script path `Jenkinsfile`.
 5. Click **Build Now**. The stage view shows Checkout, Build, Test, Package, Deploy to Staging.

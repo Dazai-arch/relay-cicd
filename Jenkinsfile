@@ -22,7 +22,6 @@ pipeline {
     }
 
     stage('Build') {
-      agent { docker { image 'node:20-alpine'; reuseNode true } }
       steps {
         sh 'npm ci'
         sh 'npm run lint'
@@ -30,7 +29,6 @@ pipeline {
     }
 
     stage('Test') {
-      agent { docker { image 'node:20-alpine'; reuseNode true } }
       steps { sh 'npm test' }
     }
 
@@ -55,7 +53,7 @@ pipeline {
 
     stage('Deploy to Staging') {
       steps {
-        sh './scripts/deploy.sh ${IMAGE_NAME}:${IMAGE_TAG} relay-staging 8081 staging'
+        sh 'bash ./scripts/deploy.sh ${IMAGE_NAME}:${IMAGE_TAG} relay-staging 8081 staging'
       }
     }
 
@@ -65,7 +63,7 @@ pipeline {
 
     stage('Deploy to Production') {
       steps {
-        sh './scripts/deploy.sh ${IMAGE_NAME}:${IMAGE_TAG} relay-production 8082 production'
+        sh 'bash ./scripts/deploy.sh ${IMAGE_NAME}:${IMAGE_TAG} relay-production 8082 production'
       }
     }
   }

@@ -70,38 +70,40 @@ jobs:
   deploy-staging:
     needs: package
     runs-on: ubuntu-latest
+    permissions:
+      packages: read
     environment:
       name: staging
-      url: http://${{ secrets.SSH_HOST }}:8081
     steps:
-      - uses: appleboy/ssh-action@v1.0.3
-        with:
-          host: ${{ secrets.SSH_HOST }}
-          username: ${{ secrets.SSH_USER }}
-          key: ${{ secrets.SSH_KEY }}
-          script: |
-            echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u ${{ github.actor }} --password-stdin
-            docker pull ${{ needs.package.outputs.image }}
-            docker rm -f relay-staging || true
-            docker run -d --name relay-staging --restart unless-stopped -p 8081:3000 -e DEPLOY_ENV=staging ${{ needs.package.outputs.image }}
-            sleep 5 && curl -fsS http://localhost:8081/api/health
+      - name: Deploy container to staging
+        run: |
+          echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u ${{ github.actor }} --password-stdin
+          docker pull ${{ needs.package.outputs.image }}
+          docker run -d --name relay-staging -p 8081:3000 -e DEPLOY_ENV=staging ${{ needs.package.outputs.image }}
+      - name: Health check
+        run: |
+          for i in $(seq 1 15); do
+            curl -fsS http://localhost:8081/api/health && break || sleep 2
+          done
+          curl -fsS http://localhost:8081/api/info
 
   deploy-production:
     needs: [package, deploy-staging]
     runs-on: ubuntu-latest
+    permissions:
+      packages: read
     # Add required reviewers on the "production" environment for a manual approval gate
     environment:
       name: production
-      url: http://${{ secrets.SSH_HOST }}:8082
     steps:
-      - uses: appleboy/ssh-action@v1.0.3
-        with:
-          host: ${{ secrets.SSH_HOST }}
-          username: ${{ secrets.SSH_USER }}
-          key: ${{ secrets.SSH_KEY }}
-          script: |
-            echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u ${{ github.actor }} --password-stdin
-            docker pull ${{ needs.package.outputs.image }}
-            docker rm -f relay-production || true
-            docker run -d --name relay-production --restart unless-stopped -p 8082:3000 -e DEPLOY_ENV=production ${{ needs.package.outputs.image }}
-            sleep 5 && curl -fsS http://localhost:8082/api/health
+      - name: Deploy container to production
+        run: |
+          echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u ${{ github.actor }} --password-stdin
+          docker pull ${{ needs.package.outputs.image }}
+          docker run -d --name relay-production -p 8082:3000 -e DEPLOY_ENV=production ${{ needs.package.outputs.image }}
+      - name: Health check
+        run: |
+          for i in $(seq 1 15); do
+            curl -fsS http://localhost:8082/api/health && break || sleep 2
+          done
+          curl -fsS http://localhost:8082/api/info
